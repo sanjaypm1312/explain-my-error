@@ -70,8 +70,8 @@ function parse(text){
  const patterns={
   python:/File "([^"]+)", line (\d+), in (.+)/,
   java:/at ([\w.$]+)\(([^:)]+):(\d+)\)/,
-  javascript:/at (?:(.+?) )?\(([^:)]+):(\d+):(\d+)\)|at ([^:]+):(\d+):(\d+)/,
-  typescript:/^(?:src\/)?([^:]+):(\d+):(\d+)/,
+  javascript:/at (?:(.+?) )?\(([^:)]+):(\d+):(\d+)\)/,
+  typescript:/^(?:src\/)?([^:\n]+):(\d+):(\d+)(?:\s+-\s+error\s+(TS\d+):\s*(.+))?/,
   cpp:/#\d+\s+0x[0-9a-f]+\s+in (\S+) \(([^:)]+):(\d+)\)/,
   sql:/LINE (\d+):/,
   go:/([/\w.-]+\.go):(\d+)/,
@@ -81,8 +81,9 @@ function parse(text){
   let m,frame=null;
   if(language==="python"&&(m=line.match(patterns.python)))frame={file:m[1],line:+m[2],fn:m[3],code:frameTexts[i+1]?.trim()||line};
   else if(language==="java"&&(m=line.match(patterns.java)))frame={file:m[2],line:+m[3],fn:m[1],code:line.trim()};
-  else if(language==="javascript"&&(m=line.match(patterns.javascript)))frame={file:m[2]||m[6],line:+(m[3]||m[7]),fn:m[1]||"(anonymous)",code:line.trim()};
-  else if(language==="typescript"&&(m=line.match(patterns.typescript)))frame={file:m[1],line:+m[2],fn:"compiler",code:frameTexts[i+1]?.trim()||line};
+  else if(language==="javascript"&&(m=line.match(patterns.javascript)))frame={file:m[2],line:+m[3],fn:m[1]||"(anonymous)",code:line.trim()};
+  else if(language==="javascript"&&(m=line.match(/at ([^:\n]+):(\d+):(\d+)/)))frame={file:m[1],line:+m[2],fn:"(anonymous)",code:line.trim()};
+  else if(language==="typescript"&&(m=line.match(patterns.typescript)))frame={file:m[1],line:+m[2],fn:m[4]||"compiler",code:m[5]||frameTexts[i+1]?.trim()||line};
   else if(language==="cpp"&&(m=line.match(patterns.cpp)))frame={file:m[2],line:+m[3],fn:m[1],code:line.trim()};
   else if(language==="sql"&&(m=line.match(patterns.sql)))frame={file:"SQL statement",line:+m[1],fn:"query",code:frameTexts[i-1]?.trim()||line};
   else if(language==="go"&&(m=line.match(patterns.go)))frame={file:m[1],line:+m[2],fn:"goroutine",code:frameTexts[i-1]?.trim()||line};

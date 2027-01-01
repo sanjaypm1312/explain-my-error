@@ -17,19 +17,17 @@
       <select id="theme-switcher" aria-label="Theme">
         <option value="obsidian">Obsidian</option>
         <option value="slate">Deep Slate</option>
-        <option value="mint">Mint & Teal</option>
+        <option value="mint">Mint &amp; Teal</option>
       </select>
       <button id="history-toggle" class="icon-button" type="button">History <span id="history-count">0</span></button>
       <button id="export-report" class="button primary" type="button">Export Report</button>
     </div>
   </header>
-
   <aside id="history-drawer" class="history-drawer" aria-label="Analysis history" aria-hidden="true">
     <div class="drawer-header"><div><span class="label">LOCAL HISTORY</span><h2>Recent analyses</h2></div><button id="history-close" class="icon-button" type="button" aria-label="Close history">×</button></div>
     <div id="history-list" class="history-list"></div>
     <button id="clear-history" class="button ghost" type="button">Clear history</button>
   </aside>
-
   <main id="top">
     <section class="hero grid-shell">
       <canvas id="hero-canvas" aria-hidden="true"></canvas>
@@ -49,7 +47,6 @@
         <div class="stat-card"><span class="label">PRIVACY GUARANTEE</span><strong>0 bytes</strong><small>leave your device</small></div>
       </div>
     </section>
-
     <section class="workbench grid-shell" aria-label="Stack trace workbench">
       <div class="input-panel panel reveal">
         <div class="panel-header">
@@ -62,15 +59,14 @@
           <label class="sr-only" for="trace-input">Stack trace input</label>
           <textarea id="trace-input" spellcheck="false" placeholder="Paste a traceback here, or drop a .log / .txt file…"></textarea>
         </div>
-        <div class="input-footer"><span id="input-status">Ready for local parsing</span><button id="parse-button" class="button primary" type="button">Parse & Visualize <span>→</span></button></div>
+        <div class="input-footer"><span id="input-status">Ready for local parsing</span><button id="parse-button" class="button primary" type="button">Parse &amp; Visualize <span>→</span></button></div>
       </div>
-
       <div class="inspector panel reveal">
         <div class="inspector-tabs" role="tablist" aria-label="Inspector views">
           <span class="tab-highlight" aria-hidden="true"></span>
           <button class="tab active" data-tab="timeline" role="tab" aria-selected="true">Timeline</button>
           <button class="tab" data-tab="flow" role="tab" aria-selected="false">Flow Graph</button>
-          <button class="tab" data-tab="fix" role="tab" aria-selected="false">Fix & Diff</button>
+          <button class="tab" data-tab="fix" role="tab" aria-selected="false">Fix &amp; Diff</button>
           <button class="tab" data-tab="json" role="tab" aria-selected="false">Raw JSON</button>
         </div>
         <div class="inspector-toolbar">
@@ -83,12 +79,10 @@
         <div id="json-view" class="tab-view" role="tabpanel"></div>
       </div>
     </section>
-
     <section class="trust-section grid-shell">
       <div class="trust-card reveal"><span class="label">LOCAL-FIRST ARCHITECTURE</span><h2>Your logs never leave the browser.</h2><p>Parsing, language detection, root-cause explanation, history, diffs, and exports all happen on-device. No network calls, accounts, or API keys.</p><div class="architecture"><span>PASTE / DROP</span><i>→</i><span>PARSE LOCALLY</span><i>→</i><span>UNDERSTAND + FIX</span></div></div>
     </section>
   </main>
-
   <div id="command-modal" class="modal-backdrop" hidden>
     <div class="command-modal" role="dialog" aria-modal="true" aria-labelledby="command-title">
       <div class="command-title"><h2 id="command-title">Command palette</h2><button id="command-close" class="icon-button" type="button" aria-label="Close">×</button></div>
