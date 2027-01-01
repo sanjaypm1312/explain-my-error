@@ -75,7 +75,7 @@ function parse(text){
   cpp:/#\d+\s+0x[0-9a-f]+\s+in (\S+) \(([^:)]+):(\d+)\)/,
   sql:/LINE (\d+):/,
   go:/([/\w.-]+\.go):(\d+)/,
-  docker:/at (.+) \(([^:)]+):(\d+):(\d+)\)|\[(api|container)\]/
+  docker:/^(?<timestamp>\d{4}-\d{2}-\d{2}T\S+)\s+\[(?<service>[^\]]+)\]\s+(?<severity>Error|Warn|Info|npm\s+ERR!)?:?\s*(?<message>.+)$/i
  };
  frameTexts.forEach((line,i)=>{
   let m,frame=null;
@@ -87,7 +87,7 @@ function parse(text){
   else if(language==="cpp"&&(m=line.match(patterns.cpp)))frame={file:m[2],line:+m[3],fn:m[1],code:line.trim()};
   else if(language==="sql"&&(m=line.match(patterns.sql)))frame={file:"SQL statement",line:+m[1],fn:"query",code:frameTexts[i-1]?.trim()||line};
   else if(language==="go"&&(m=line.match(patterns.go)))frame={file:m[1],line:+m[2],fn:"goroutine",code:frameTexts[i-1]?.trim()||line};
-  else if(language==="docker"&&(m=line.match(patterns.docker)))frame={file:m[2]||"container",line:+(m[3]||"1"),fn:m[1]||m[5]||"container",code:line.trim()};
+  else if(language==="docker"&&(m=line.match(patterns.docker)))frame={file:m.groups.service,line:i+1,fn:m.groups.severity||"log",code:m.groups.message.trim()};
   if(frame)frames.push(frame);
  });
  if(!frames.length && text.trim()){
@@ -99,7 +99,8 @@ function parse(text){
  const clues=variableLine.replace("Variable clues:","").split(",").map(x=>x.trim()).filter(Boolean);
  const sample=samples[language];
  const fix=generateFix(language,text,errorLine.trim(),clues);
- return {language,frames,error:errorLine.trim(),clues,fix,confidence:frames.length?Math.min(95,55+frames.length*10):25,raw:text};
+ const confidence=language==="unknown"?0:Math.min(85,Math.max(35,40+frames.length*12));
+ return {language,frames,error:errorLine.trim(),clues,fix,confidence,raw:text};
 }
 
 function generateFix(language,text,error,clues){
@@ -109,10 +110,7 @@ function generateFix(language,text,error,clues){
  if(/Cannot read properties|TypeError/i.test(text))return {before:"const name = profile.name;",after:"const name = profile?.name ?? \"Guest\";"};
  if(/TS2322|not assignable/i.test(text))return {before:"const name: string = user.name;",after:"const name: string = user.name ?? \"Guest\";"};
  if(/SIGSEGV|Segmentation fault/i.test(text))return {before:"puts(user->name);",after:"if (user != NULL) {\n    puts(user->name);\n}"};
- if(/syntax error at or near/i.test(text)){
-  const corrected=text.match(/(?:FROM|FORM)\s+(\w+)/i)?.[1];
-  return {before:text.split("\n").find(l=>l.includes("SELECT"))?.trim()||"SELECT * FORM users;",after:"SELECT * FROM users WHERE id = 42;"};
- }
+ if(/syntax error at or near/i.test(text))return {before:text.split("\n").find(l=>l.includes("SELECT"))?.trim()||"SELECT * FORM users;",after:"SELECT * FROM users WHERE id = 42;"};
  if(/panic: runtime error/i.test(text))return {before:"fmt.Println(profile.Name)",after:"if profile != nil {\n    fmt.Println(profile.Name)\n}"};
  if(/EADDRINUSE|address already in use/i.test(text))return {before:"app.listen(3000);",after:"const port = process.env.PORT || 3000;\napp.listen(port);"};
  return sample||{before:"// Inspect the failing expression",after:"// Add a guard and validate inputs before the failing operation"};
