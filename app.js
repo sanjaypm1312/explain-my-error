@@ -144,6 +144,9 @@ function selectSample(key){
 function switchTab(tab){
  activeTab=tab;document.querySelectorAll(".tab").forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle("active",active);b.setAttribute("aria-selected",active)});
  document.querySelectorAll(".tab-view").forEach(v=>v.classList.toggle("active",v.id===`${tab}-view`));
+ const active=document.querySelector(`.tab[data-tab="${tab}"]`);
+ const highlight=document.querySelector(".tab-highlight");
+ if(active&&highlight){highlight.style.width=`${active.offsetWidth}px`;highlight.style.transform=`translateX(${active.offsetLeft}px)`}
 }
 function updateGutter(){gutter.textContent=Array.from({length:Math.max(1,input.value.split("\n").length)},(_,i)=>i+1).join("\n")}
 function githubReport(){return `# ${current?.error||"Error report"}\n\n## Crash summary\n${current?.error||"No error detected"}\n\n## Crash line\n${current?.frames.at(-1)?.file||"Unknown"}:${current?.frames.at(-1)?.line||"?"}\n\n## Call stack\n${current?.frames.map(f=>`- ${f.file}:${f.line} — ${f.fn}`).join("\n")||"No frames"}\n\n## Fix checklist\n- [ ] Reproduce\n- [ ] Inspect variables\n- [ ] Apply guard\n- [ ] Run tests`}
@@ -178,6 +181,20 @@ $("#export-report").onclick=()=>copyText(githubReport(),"GitHub issue report cop
 $("#command-trigger").onclick=openCommand;$("#command-close").onclick=closeCommand;$("#command-modal").onclick=e=>{if(e.target===e.currentTarget)closeCommand()};
 $("#command-search").addEventListener("input",e=>renderCommands(e.target.value));document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand()}if(e.key==="Escape"){closeCommand();setDrawer(false)}});
 document.querySelectorAll(".reveal").forEach((e,i)=>{e.style.transitionDelay=`${Math.min(i,5)*60}ms`;requestAnimationFrame(()=>e.classList.add("visible"))});
+window.addEventListener("scroll",()=>{
+ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+  const y=Math.min(scrollY,800);
+  document.querySelector(".hero-copy").style.transform=`translateY(${y*-0.08}px)`;
+  document.querySelector(".hero-stats").style.transform=`translateY(${y*-0.13}px)`;
+ }
+},{passive:true});
+document.querySelectorAll(".panel,.quick-samples button,.stat-card").forEach(el=>{
+ el.addEventListener("pointermove",event=>{
+  const rect=el.getBoundingClientRect();
+  el.style.setProperty("--mx",`${event.clientX-rect.left}px`);
+  el.style.setProperty("--my",`${event.clientY-rect.top}px`);
+ });
+});
 const progress=$(".scroll-progress span");window.addEventListener("scroll",()=>{const m=document.documentElement.scrollHeight-innerHeight;progress.style.transform=`scaleX(${m>0?scrollY/m:0})`},{passive:true});
 document.documentElement.dataset.theme=localStorage.getItem("eme-theme")||"obsidian";$("#theme-switcher").value=document.documentElement.dataset.theme;
 selectSample("python");renderHistory();
