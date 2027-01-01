@@ -71,7 +71,7 @@ function parse(text){
   python:/File "([^"]+)", line (\d+), in (.+)/,
   java:/at ([\w.$]+)\(([^:)]+):(\d+)\)/,
   javascript:/at (?:(.+?) )?\(([^:)]+):(\d+):(\d+)\)/,
-  typescript:/^(?:src\/)?([^:\n]+):(\d+):(\d+)(?:\s+-\s+error\s+(TS\d+):\s*(.+))?/,
+  typescript:/^(?:src\/)?([^:\n]+):(\d+):(\d+)\s+-\s+error\s+(TS\d+):\s*(.+)/,
   cpp:/#\d+\s+0x[0-9a-f]+\s+in (\S+) \(([^:)]+):(\d+)\)/,
   sql:/LINE (\d+):/,
   go:/([/\w.-]+\.go):(\d+)/,
@@ -83,7 +83,7 @@ function parse(text){
   else if(language==="java"&&(m=line.match(patterns.java)))frame={file:m[2],line:+m[3],fn:m[1],code:line.trim()};
   else if(language==="javascript"&&(m=line.match(patterns.javascript)))frame={file:m[2],line:+m[3],fn:m[1]||"(anonymous)",code:line.trim()};
   else if(language==="javascript"&&(m=line.match(/at ([^:\n]+):(\d+):(\d+)/)))frame={file:m[1],line:+m[2],fn:"(anonymous)",code:line.trim()};
-  else if(language==="typescript"&&(m=line.match(patterns.typescript)))frame={file:m[1],line:+m[2],fn:m[4]||"compiler",code:m[5]||frameTexts[i+1]?.trim()||line};
+  else if(language==="typescript"&&(m=line.match(patterns.typescript)))frame={file:m[1],line:+m[2],fn:m[4],code:m[5]||line};
   else if(language==="cpp"&&(m=line.match(patterns.cpp)))frame={file:m[2],line:+m[3],fn:m[1],code:line.trim()};
   else if(language==="sql"&&(m=line.match(patterns.sql)))frame={file:"SQL statement",line:+m[1],fn:"query",code:frameTexts[i-1]?.trim()||line};
   else if(language==="go"&&(m=line.match(patterns.go)))frame={file:m[1],line:+m[2],fn:"goroutine",code:frameTexts[i-1]?.trim()||line};
@@ -98,7 +98,24 @@ function parse(text){
  const variableLine=frameTexts.find(l=>l.startsWith("Variable clues:"))||"";
  const clues=variableLine.replace("Variable clues:","").split(",").map(x=>x.trim()).filter(Boolean);
  const sample=samples[language];
- return {language,frames,error:errorLine.trim(),clues,fix:sample?.fix||{before:"// Investigate the failing expression",after:"// Add a guard or validate input before use"},raw:text};
+ const fix=generateFix(language,text,errorLine.trim(),clues);
+ return {language,frames,error:errorLine.trim(),clues,fix,confidence:frames.length?Math.min(95,55+frames.length*10):25,raw:text};
+}
+
+function generateFix(language,text,error,clues){
+ const sample=samples[language]?.fix;
+ if(/division by zero|ZeroDivisionError/i.test(text))return {before:"average = total / count",after:"if count == 0:\n    average = 0\nelse:\n    average = total / count"};
+ if(/NullPointerException|Cannot invoke/i.test(text))return {before:"return user.getName();",after:"if (user == null) {\n    return \"Guest\";\n}\nreturn user.getName();"};
+ if(/Cannot read properties|TypeError/i.test(text))return {before:"const name = profile.name;",after:"const name = profile?.name ?? \"Guest\";"};
+ if(/TS2322|not assignable/i.test(text))return {before:"const name: string = user.name;",after:"const name: string = user.name ?? \"Guest\";"};
+ if(/SIGSEGV|Segmentation fault/i.test(text))return {before:"puts(user->name);",after:"if (user != NULL) {\n    puts(user->name);\n}"};
+ if(/syntax error at or near/i.test(text)){
+  const corrected=text.match(/(?:FROM|FORM)\s+(\w+)/i)?.[1];
+  return {before:text.split("\n").find(l=>l.includes("SELECT"))?.trim()||"SELECT * FORM users;",after:"SELECT * FROM users WHERE id = 42;"};
+ }
+ if(/panic: runtime error/i.test(text))return {before:"fmt.Println(profile.Name)",after:"if profile != nil {\n    fmt.Println(profile.Name)\n}"};
+ if(/EADDRINUSE|address already in use/i.test(text))return {before:"app.listen(3000);",after:"const port = process.env.PORT || 3000;\napp.listen(port);"};
+ return sample||{before:"// Inspect the failing expression",after:"// Add a guard and validate inputs before the failing operation"};
 }
 function internalFrame(frame){return !/node_modules|site-packages|vendor|goroot|lib\/java|docker$/i.test(frame.file)}
 function visibleFrames(){return current?current.frames.filter(f=>!externalFilter.checked||internalFrame(f)):[]}
@@ -118,11 +135,11 @@ function renderFlow(){
 }
 function renderFix(){
  const f=current?.fix||samples.python.fix;
- $("#fix-view").innerHTML=`<div class="root-cause"><h3>Root-cause explanation</h3><p>${escapeHtml(current?.error||"No error detected")}. The final frame marks the expression or state that triggered the failure. Validate inputs and guard the failing operation before the next call.</p></div>
+ $("#fix-view").innerHTML=`<div class="root-cause"><h3>Root-cause explanation</h3><p>${escapeHtml(current?.error||"No error detected")}. The final frame marks the expression or state that triggered the failure. Suggested fix confidence: ${current?.confidence||0}% — verify against your source before applying.</p></div>
  <div class="diff-grid"><div class="diff-panel before"><h3>BEFORE</h3><pre>${escapeHtml(f.before)}</pre></div><div class="diff-panel after"><h3>SUGGESTED FIX</h3><pre>${escapeHtml(f.after)}</pre></div></div>
  <div class="export-row"><button id="copy-fix" type="button">Copy Fix Snippet</button><button id="copy-github" type="button">Copy GitHub Issue Markdown</button><button id="download-json" type="button">Download JSON</button></div>`;
- $("#copy-fix").onclick=()=>copyText(f.after,"Fix snippet copied");
- $("#copy-github").onclick=()=>copyText(githubReport(),"GitHub issue report copied");
+ $("#copy-fix").onclick=e=>copyText(f.after,"Fix snippet copied",e.currentTarget);
+ $("#copy-github").onclick=e=>copyText(githubReport(),"GitHub issue report copied",e.currentTarget);
  $("#download-json").onclick=downloadJson;
 }
 function renderJson(){
@@ -137,7 +154,7 @@ function analyze({save=true}={}){
  const text=input.value.trim();
  if(!text){current={language:"unknown",frames:[],error:"No input provided",clues:[],fix:samples.python.fix,raw:""};renderAll();$("#input-status").textContent="Paste or upload a traceback";return}
  current=parse(text);renderAll();updateGutter();$("#input-status").textContent=`Parsed locally · ${current.frames.length} frames`;
- if(save){const item={id:Date.now(),timestamp:new Date().toISOString(),language:current.language,error:current.error,raw:text};history=[item,...history].slice(0,10);saveHistory();renderHistory()}
+ if(save){const duplicate=history.find(h=>h.raw===text);if(duplicate){history=history.filter(h=>h.id!==duplicate.id)}const item={id:Date.now(),timestamp:new Date().toISOString(),language:current.language,error:current.error,raw:text};history=[item,...history].slice(0,10);saveHistory();renderHistory($("#history-search").value)}
 }
 function selectSample(key){
  input.value=samples[key].text;document.querySelectorAll("[data-sample]").forEach(b=>b.classList.toggle("active",b.dataset.sample===key));analyze();switchTab("timeline");
@@ -151,12 +168,13 @@ function switchTab(tab){
 }
 function updateGutter(){gutter.textContent=Array.from({length:Math.max(1,input.value.split("\n").length)},(_,i)=>i+1).join("\n")}
 function githubReport(){return `# ${current?.error||"Error report"}\n\n## Crash summary\n${current?.error||"No error detected"}\n\n## Crash line\n${current?.frames.at(-1)?.file||"Unknown"}:${current?.frames.at(-1)?.line||"?"}\n\n## Call stack\n${current?.frames.map(f=>`- ${f.file}:${f.line} — ${f.fn}`).join("\n")||"No frames"}\n\n## Fix checklist\n- [ ] Reproduce\n- [ ] Inspect variables\n- [ ] Apply guard\n- [ ] Run tests`}
-async function copyText(text,message){try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement("textarea");t.value=text;document.body.append(t);t.select();document.execCommand("copy");t.remove()}showToast(message)}
+async function copyText(text,message,button){try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement("textarea");t.value=text;document.body.append(t);t.select();document.execCommand("copy");t.remove()}showToast(message);if(button){const original=button.textContent;button.textContent="✓ Copied";setTimeout(()=>{button.textContent=original},1600)}}
 function downloadJson(){const blob=new Blob([JSON.stringify(current,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="explain-my-error-report.json";a.click();URL.revokeObjectURL(url);showToast("JSON downloaded")}
 function showToast(message){const t=$("#toast");t.textContent=message;t.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove("show"),2200)}
-function renderHistory(){
+function renderHistory(query=""){
  $("#history-count").textContent=history.length;
- $("#history-list").innerHTML=history.length?history.map(h=>`<div class="history-item" data-history="${h.id}" tabindex="0" role="button"><strong>${escapeHtml(h.error)}</strong><small>${escapeHtml(h.language)} · ${new Date(h.timestamp).toLocaleString()}</small></div>`).join(""):"<p>No local history yet.</p>";
+ const filtered=history.filter(h=>`${h.error} ${h.language}`.toLowerCase().includes(query.toLowerCase()));
+ $("#history-list").innerHTML=filtered.length?filtered.map(h=>`<div class="history-item" data-history="${h.id}" tabindex="0" role="button"><strong>${escapeHtml(h.error)}</strong><small>${escapeHtml(h.language)} · ${new Date(h.timestamp).toLocaleString()}</small></div>`).join(""):"<p>No matching history.</p>";
  $("#history-list").querySelectorAll("[data-history]").forEach(el=>{const open=()=>{const h=history.find(x=>x.id===+el.dataset.history);if(h){input.value=h.raw;analyze({save:false})}};el.onclick=open;el.onkeydown=e=>{if(e.key==="Enter")open()}});
 }
 function setDrawer(open){$("#history-drawer").classList.toggle("open",open);$("#history-drawer").setAttribute("aria-hidden",!open)}
@@ -178,6 +196,7 @@ document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>selectSample
 externalFilter.onchange=()=>{renderTimeline();renderFlow()};
 $("#theme-switcher").onchange=e=>{document.documentElement.dataset.theme=e.target.value;localStorage.setItem("eme-theme",e.target.value)};
 $("#history-toggle").onclick=()=>setDrawer(true);$("#history-close").onclick=()=>setDrawer(false);$("#clear-history").onclick=()=>{history=[];saveHistory();renderHistory()};
+$("#history-search").addEventListener("input",e=>renderHistory(e.target.value));
 $("#export-report").onclick=()=>copyText(githubReport(),"GitHub issue report copied");
 $("#command-trigger").onclick=openCommand;$("#command-close").onclick=closeCommand;$("#command-modal").onclick=e=>{if(e.target===e.currentTarget)closeCommand()};
 $("#command-search").addEventListener("input",e=>renderCommands(e.target.value));document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand()}if(e.key==="Escape"){closeCommand();setDrawer(false)}});
