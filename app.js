@@ -184,7 +184,7 @@ selectSample("python");renderHistory();
 function initWebGL(){
  const c=$("#hero-canvas"),gl=c.getContext("webgl",{alpha:true});if(!gl)return;
  const vs=gl.createShader(gl.VERTEX_SHADER);gl.shaderSource(vs,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}");gl.compileShader(vs);
- const fs=gl.createShader(gl.FRAGMENT_SHADER);gl.shaderSource(fs,`precision mediump float;uniform vec2 m;uniform float t;void main(){vec2 p=gl_FragCoord.xy/vec2(900.,540.)-.5;p+=m*.08;float g=max(1.-smoothstep(.0,.025,abs(fract(p.x*18.+sin(p.y*8.+t)*.04)-.5)),1.-smoothstep(.0,.025,abs(fract(p.y*12.+cos(p.x*7.-t)*.04)-.5)));float n=pow(max(0.,1.-length(p-vec2(sin(t*.3)*.15,cos(t*.25)*.12))),10.);gl_FragColor=vec4(.388,.4,.945,g*.12+n*.7);}`);gl.compileShader(fs);
+ const fs=gl.createShader(gl.FRAGMENT_SHADER);gl.shaderSource(fs,`precision mediump float;uniform vec2 m;uniform float t;void main(){vec2 p=gl_FragCoord.xy/vec2(900.,540.)-.5;p+=m*.08;float g=max(1.-smoothstep(.0,.025,abs(fract(p.x*18.+sin(p.y*8.+t)*.04)-.5)),1.-smoothstep(.0,.025,abs(fract(p.y*12.+cos(p.x*7.-t)*.04)-.5)));float n=pow(max(0.,1.-length(p-vec2(sin(t*.3)*.15,cos(t*.25)*.12))),10.);gl_FragColor=vec4(1.,.420,.102,g*.12+n*.7);}`);gl.compileShader(fs);
  const prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);gl.useProgram(prog);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
  const pos=gl.getAttribLocation(prog,"p");gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
