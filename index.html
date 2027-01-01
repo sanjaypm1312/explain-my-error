@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Explain My Error Pro — a private, local-first stack trace visualizer and fix generator.">
   <title>Explain My Error Pro</title>
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
   <div class="scroll-progress" aria-hidden="true"><span></span></div>
@@ -40,6 +40,15 @@
         </div>
       </div>
       <div class="hero-stats reveal">
+        <div class="live-diagram" aria-label="Live local execution visualization">
+          <div class="diagram-orbit orbit-one"></div>
+          <div class="diagram-orbit orbit-two"></div>
+          <div class="diagram-core"><span>&gt;_</span><small>TRACE</small></div>
+          <span class="diagram-node node-one"></span>
+          <span class="diagram-node node-two"></span>
+          <span class="diagram-node node-three"></span>
+          <div class="diagram-status"><span></span>Analyzing locally</div>
+        </div>
         <div class="stat-card"><span class="label">LANGUAGE COVERAGE</span><strong>8+</strong><small>Built-in parsers</small></div>
         <div class="stat-card"><span class="label">PRIVACY GUARANTEE</span><strong>0 bytes</strong><small>leave your device</small></div>
       </div>
@@ -96,6 +105,6 @@
       <div class="guide-actions"><button data-guide="trace">Read trace</button><button data-guide="fix">Verify fix</button><button data-guide="privacy">Privacy</button></div>
     </div>
   </aside>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
