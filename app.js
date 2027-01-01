@@ -113,7 +113,7 @@ function generateFix(language,text,error,clues){
  if(/syntax error at or near/i.test(text))return {before:text.split("\n").find(l=>l.includes("SELECT"))?.trim()||"SELECT * FORM users;",after:"SELECT * FROM users WHERE id = 42;"};
  if(/panic: runtime error/i.test(text))return {before:"fmt.Println(profile.Name)",after:"if profile != nil {\n    fmt.Println(profile.Name)\n}"};
  if(/EADDRINUSE|address already in use/i.test(text))return {before:"app.listen(3000);",after:"const port = process.env.PORT || 3000;\napp.listen(port);"};
- return sample||{before:"// Inspect the failing expression",after:"// Add a guard and validate inputs before the failing operation"};
+ return sample||{before:"// Inspect the failing expression",after:"// Validate inputs and guard the failing operation in your source"};
 }
 function internalFrame(frame){return !/node_modules|site-packages|vendor|goroot|lib\/java|docker$/i.test(frame.file)}
 function visibleFrames(){return current?current.frames.filter(f=>!externalFilter.checked||internalFrame(f)):[]}
@@ -133,7 +133,7 @@ function renderFlow(){
 }
 function renderFix(){
  const f=current?.fix||samples.python.fix;
- $("#fix-view").innerHTML=`<div class="root-cause"><h3>Root-cause explanation</h3><p>${escapeHtml(current?.error||"No error detected")}. The final frame marks the expression or state that triggered the failure. Suggested fix confidence: ${current?.confidence||0}% — verify against your source before applying.</p></div>
+ $("#fix-view").innerHTML=`<div class="root-cause"><h3>Root-cause explanation</h3><p>${escapeHtml(current?.error||"No error detected")}. This is a rule-based hypothesis, not proof of the source-level cause. Suggested fix confidence: ${current?.confidence||0}% — verify the referenced file and surrounding code before applying.</p></div>
  <div class="diff-grid"><div class="diff-panel before"><h3>BEFORE</h3><pre>${escapeHtml(f.before)}</pre></div><div class="diff-panel after"><h3>SUGGESTED FIX</h3><pre>${escapeHtml(f.after)}</pre></div></div>
  <div class="export-row"><button id="copy-fix" type="button">Copy Fix Snippet</button><button id="copy-github" type="button">Copy GitHub Issue Markdown</button><button id="download-json" type="button">Download JSON</button></div>`;
  $("#copy-fix").onclick=e=>copyText(f.after,"Fix snippet copied",e.currentTarget);
@@ -192,9 +192,18 @@ drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)f.text().t
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>selectSample(b.dataset.sample));
 externalFilter.onchange=()=>{renderTimeline();renderFlow()};
-$("#theme-switcher").onchange=e=>{document.documentElement.dataset.theme=e.target.value;localStorage.setItem("eme-theme",e.target.value)};
 $("#history-toggle").onclick=()=>setDrawer(true);$("#history-close").onclick=()=>setDrawer(false);$("#clear-history").onclick=()=>{history=[];saveHistory();renderHistory()};
 $("#history-search").addEventListener("input",e=>renderHistory(e.target.value));
+$("#guide-toggle").onclick=()=>{$("#guide-panel").hidden=!$("#guide-panel").hidden};
+$("#guide-close").onclick=()=>{$("#guide-panel").hidden=true};
+document.querySelectorAll("[data-guide]").forEach(button=>button.onclick=()=>{
+ const messages={
+  trace:"Start at the final crash frame, then move upward to inspect the call that supplied the failing value.",
+  fix:"Compare the suggested diff with the actual source file. A rule-based suggestion is only a starting point.",
+  privacy:"The analyzer, history, and exports run in this browser. No traceback is sent to a server."
+ };
+ $("#guide-message").textContent=messages[button.dataset.guide];
+});
 $("#export-report").onclick=()=>copyText(githubReport(),"GitHub issue report copied");
 $("#command-trigger").onclick=openCommand;$("#command-close").onclick=closeCommand;$("#command-modal").onclick=e=>{if(e.target===e.currentTarget)closeCommand()};
 $("#command-search").addEventListener("input",e=>renderCommands(e.target.value));document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand()}if(e.key==="Escape"){closeCommand();setDrawer(false)}});
@@ -214,12 +223,12 @@ document.querySelectorAll(".panel,.quick-samples button,.stat-card").forEach(el=
  });
 });
 const progress=$(".scroll-progress span");window.addEventListener("scroll",()=>{const m=document.documentElement.scrollHeight-innerHeight;progress.style.transform=`scaleX(${m>0?scrollY/m:0})`},{passive:true});
-document.documentElement.dataset.theme=localStorage.getItem("eme-theme")||"obsidian";$("#theme-switcher").value=document.documentElement.dataset.theme;
+document.documentElement.dataset.theme="obsidian";
 selectSample("python");renderHistory();
 function initWebGL(){
  const c=$("#hero-canvas"),gl=c.getContext("webgl",{alpha:true});if(!gl)return;
  const vs=gl.createShader(gl.VERTEX_SHADER);gl.shaderSource(vs,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}");gl.compileShader(vs);
- const fs=gl.createShader(gl.FRAGMENT_SHADER);gl.shaderSource(fs,`precision mediump float;uniform vec2 m;uniform float t;void main(){vec2 p=gl_FragCoord.xy/vec2(900.,540.)-.5;p+=m*.08;float g=max(1.-smoothstep(.0,.025,abs(fract(p.x*18.+sin(p.y*8.+t)*.04)-.5)),1.-smoothstep(.0,.025,abs(fract(p.y*12.+cos(p.x*7.-t)*.04)-.5)));float n=pow(max(0.,1.-length(p-vec2(sin(t*.3)*.15,cos(t*.25)*.12))),10.);gl_FragColor=vec4(1.,.420,.102,g*.12+n*.7);}`);gl.compileShader(fs);
+ const fs=gl.createShader(gl.FRAGMENT_SHADER);gl.shaderSource(fs,`precision mediump float;uniform vec2 m;uniform float t;void main(){vec2 p=gl_FragCoord.xy/vec2(900.,540.)-.5;p+=m*.08;float g=max(1.-smoothstep(.0,.025,abs(fract(p.x*18.+sin(p.y*8.+t)*.04)-.5)),1.-smoothstep(.0,.025,abs(fract(p.y*12.+cos(p.x*7.-t)*.04)-.5)));float n=pow(max(0.,1.-length(p-vec2(sin(t*.3)*.15,cos(t*.25)*.12))),10.);gl_FragColor=vec4(.133,.827,.933,g*.12+n*.7);}`);gl.compileShader(fs);
  const prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);gl.useProgram(prog);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
  const pos=gl.getAttribLocation(prog,"p");gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
