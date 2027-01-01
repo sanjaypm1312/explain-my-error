@@ -6,9 +6,6 @@
   --mono:"JetBrains Mono","Fira Code",Consolas,monospace;
   --ease:cubic-bezier(.22,1,.36,1);
 }
-html[data-theme="slate"] { --canvas:#111116; --surface:#17171D; --surface2:#1E1E24; --border:#29292F; --text:#F4F4F5; --muted:#A1A1AA; --faint:#71717A; --inactive:#242429; }
-html[data-theme="mint"] { --canvas:#EAF7F4; --surface:#F7FFFC; --surface2:#D9F2EC; --border:#B8DED4; --text:#12332D; --muted:#4A726A; --faint:#6C8D86; --inactive:#D9F2EC; --accent:#087F73; --flare:#E63900; --crimson:#9F1239; }
-html[data-theme="mint"] .hero::before { opacity:.26; }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:var(--canvas);overflow-x:hidden}
 body{margin:0;background:var(--canvas);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.6;overflow-x:hidden}
