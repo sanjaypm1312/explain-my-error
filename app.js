@@ -221,6 +221,20 @@ document.querySelectorAll(".panel,.quick-samples button,.stat-card").forEach(el=
   el.style.setProperty("--mx",`${event.clientX-rect.left}px`);
   el.style.setProperty("--my",`${event.clientY-rect.top}px`);
  });
+ const cursorAura=document.querySelector(".cursor-aura");
+ let auraTarget={x:innerWidth*.5,y:innerHeight*.35},auraCurrent={...auraTarget};
+ addEventListener("pointermove",event=>{
+  auraTarget={x:event.clientX,y:event.clientY};
+  document.documentElement.style.setProperty("--pointer-x",`${event.clientX}px`);
+  document.documentElement.style.setProperty("--pointer-y",`${event.clientY}px`);
+ },{passive:true});
+ function animateAura(){
+  auraCurrent.x+=(auraTarget.x-auraCurrent.x)*.08;
+  auraCurrent.y+=(auraTarget.y-auraCurrent.y)*.08;
+  cursorAura.style.transform=`translate3d(${auraCurrent.x-210}px,${auraCurrent.y-210}px,0)`;
+  requestAnimationFrame(animateAura);
+ }
+ if(!matchMedia("(prefers-reduced-motion: reduce)").matches)animateAura();
 });
 const progress=$(".scroll-progress span");window.addEventListener("scroll",()=>{const m=document.documentElement.scrollHeight-innerHeight;progress.style.transform=`scaleX(${m>0?scrollY/m:0})`},{passive:true});
 document.documentElement.dataset.theme="obsidian";
