@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explain My Error visualizes Python, Java, and JavaScript stack traces entirely in your browser.">
+  <title>Explain My Error — Local Stack Trace Visualizer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-progress" aria-hidden="true"><span></span></div>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Explain My Error home">
+      <span class="brand-mark" aria-hidden="true">&gt;_</span>
+      <span>Explain My Error</span>
+    </a>
+    <div class="header-status"><span></span>100% local</div>
+  </header>
+
+  <main id="top">
+    <section class="hero grid-shell">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-copy reveal">
+        <div class="eyebrow">Local-first developer tooling</div>
+        <h1>Understand the crash,<br><span>not just the code.</span></h1>
+        <p>Turn dense stack traces into a clear execution story. Python, Java, and JavaScript are parsed on your device—never uploaded.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#analyzer">Analyze a trace <span aria-hidden="true">↓</span></a>
+          <span class="privacy-note"><span aria-hidden="true">◉</span> No account. No server. No trace leaves your browser.</span>
+        </div>
+      </div>
+      <div class="hero-art reveal" aria-label="Execution packet visualization">
+        <div class="signal-card">
+          <div class="signal-top"><span>TRACE SIGNAL</span><span id="signal-status">READY</span></div>
+          <div class="packet-line">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="signal-meta"><span>local.parse()</span><span>0ms outbound</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="analyzer" class="analyzer-section grid-shell">
+      <div class="section-heading reveal">
+        <div>
+          <div class="eyebrow">Interactive workspace</div>
+          <h2>Follow the failure from start to crash.</h2>
+        </div>
+        <p>Paste a traceback or start with a sample. Everything runs locally.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="input-panel panel reveal">
+          <div class="panel-header">
+            <div>
+              <span class="label">01 / TRACE INPUT</span>
+              <h3>Raw traceback</h3>
+            </div>
+            <div id="language-pill" class="language-pill" aria-live="polite">AUTO-DETECT</div>
+          </div>
+          <div class="sample-row" aria-label="Traceback samples">
+            <button class="sample-button active" data-sample="python">Python</button>
+            <button class="sample-button" data-sample="java">Java</button>
+            <button class="sample-button" data-sample="javascript">JavaScript</button>
+          </div>
+          <label class="sr-only" for="trace-input">Paste stack trace</label>
+          <textarea id="trace-input" spellcheck="false" aria-describedby="input-help"></textarea>
+          <div class="input-footer">
+            <span id="input-help">Pasted text stays in memory.</span>
+            <button id="analyze-button" class="button primary" type="button">Visualize trace <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+
+        <div class="timeline-panel panel reveal">
+          <div class="panel-header">
+            <div>
+              <span class="label">02 / EXECUTION STORY</span>
+              <h3 id="timeline-title">Call stack timeline</h3>
+            </div>
+            <button id="copy-report" class="icon-button" type="button" aria-label="Copy markdown report">Copy report</button>
+          </div>
+          <div id="timeline" class="timeline" aria-live="polite"></div>
+          <div id="explanation" class="explanation"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features-section grid-shell">
+      <div class="section-heading reveal">
+        <div>
+          <div class="eyebrow">Built for the moment after the crash</div>
+          <h2>Less decoding. More fixing.</h2>
+        </div>
+        <p>A focused tool for understanding one failure at a time.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <span class="feature-number">01</span>
+          <h3>Instant language detection</h3>
+          <p>Recognizes Python, Java, and JavaScript trace formats as soon as text is pasted.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-number">02</span>
+          <h3>Crash-point clarity</h3>
+          <p>Surfaces the exact final frame and separates the originating call from the failure.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-number">03</span>
+          <h3>Plain-English guidance</h3>
+          <p>Explains what happened and gives a practical next step without pretending to be a debugger.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-number">04</span>
+          <h3>Readable by design</h3>
+          <p>File, line, function, and source context stay aligned across desktop and mobile.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-number">05</span>
+          <h3>Portable reports</h3>
+          <p>Copy the complete explanation and call stack as Markdown for tickets or team notes.</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-number">06</span>
+          <h3>Zero telemetry</h3>
+          <p>No uploads, analytics, cookies, or account state. The trace never leaves the tab.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="privacy-section grid-shell">
+      <div class="privacy-card reveal">
+        <div>
+          <span class="label">ARCHITECTURE / PRIVACY GUARANTEE</span>
+          <h2>Your traceback is your data.</h2>
+        </div>
+        <p>The analyzer runs entirely inside the browser. Parsing, explanation, timeline rendering, and report generation happen in local JavaScript—there is no API request to send your code anywhere.</p>
+        <div class="architecture">
+          <div><span>01</span><strong>Paste</strong><small>In-memory text</small></div>
+          <i aria-hidden="true">→</i>
+          <div><span>02</span><strong>Parse</strong><small>Local rules</small></div>
+          <i aria-hidden="true">→</i>
+          <div><span>03</span><strong>Explain</strong><small>On-device</small></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="grid-shell footer-inner">
+      <div class="brand"><span class="brand-mark">&gt;_</span><span>Explain My Error</span></div>
+      <p>Local-first stack trace visualization for calmer debugging.</p>
+      <span>© <span id="year"></span> Explain My Error</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
